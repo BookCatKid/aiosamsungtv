@@ -78,7 +78,7 @@
 
 - [ ] Test app, source, preview and function launches with real tile IDs.
 - [ ] Check when cached source and recent-app tiles become stale.
-- [ ] Add typed preview and function sections and expose recent tiles, recommendations, icons and system info.
+- [x] Add typed preview and function sections and expose recent tiles, recommendations, icons and system info. Hardware validation of tile launch remains open.
 - [ ] Verify settings updates, Vconf subscriptions and sequence IDs on a newer TV.
 - [ ] Validate bulk system-info requests and distinguish unknown source and CEC keys from false or zero values.
 - [ ] Verify rotation, AI Tech, gamepad, Multi View and app-installation responses on hardware.

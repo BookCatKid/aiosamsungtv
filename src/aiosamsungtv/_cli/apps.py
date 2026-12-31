@@ -10,6 +10,8 @@ import click
 from ..exceptions import SamsungTVError
 from ..models import (
     AppInfo,
+    FunctionSection,
+    PreviewSection,
 )
 from .common import (
     CliOptions,
@@ -180,13 +182,11 @@ def apps_previews(opts: CliOptions, request_id: str) -> None:
     if not sections:
         click.echo("(no preview sections)")
         return
-    for section in sections:
-        click.echo(
-            f"{section.get('sectionTitle', '')} [{section.get('sectionId', '')}]: "
-            f"{len(section.get('previewTiles', []))} preview(s)"
-        )
-        for tile in section.get("previewTiles", []):
-            click.echo(f"  {tile.get('previewId', '')}  {tile.get('title', '')}")
+    for raw in sections:
+        section = PreviewSection.from_raw(raw)
+        click.echo(f"{section.title or ''} [{section.id or ''}]: {len(section.tiles)} preview(s)")
+        for tile in section.tiles:
+            click.echo(f"  {tile.id or '(no ID)'}  {tile.title or ''}")
 
 
 @apps_group.command("functions")
@@ -202,13 +202,11 @@ def apps_functions(opts: CliOptions, request_id: str) -> None:
     if not sections:
         click.echo("(no function sections)")
         return
-    for section in sections:
-        click.echo(
-            f"{section.get('sectionTitle', '')} [{section.get('sectionId', '')}]: "
-            f"{len(section.get('functionTiles', []))} function(s)"
-        )
-        for tile in section.get("functionTiles", []):
-            click.echo(f"  {tile.get('functionId', '')}  {tile.get('title', '')}")
+    for raw in sections:
+        section = FunctionSection.from_raw(raw)
+        click.echo(f"{section.title or ''} [{section.id or ''}]: {len(section.tiles)} function(s)")
+        for tile in section.tiles:
+            click.echo(f"  {tile.id or '(no ID)'}  {tile.title or ''}")
 
 
 @apps_group.command("icon")

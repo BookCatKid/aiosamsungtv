@@ -141,6 +141,7 @@ restricting individual commands on the current input.
 | --- | --- |
 | Read device information over REST | `await tv.rest.device_info()` |
 | List source tiles with MobileBFF | `await tv.mobilebff.sources()` |
+| Read app preview/function tiles | `await tv.mobilebff.preview_sections(tile.id)`, `await tv.mobilebff.function_sections(tile.id)` |
 | Read picture mode via IP Control | `await tv.ip_control.get_picture_mode()` |
 | Check Netflix through DIAL | `await tv.dial.app_state("Netflix")` |
 | Read the current artwork on The Frame | `await tv.art.get_current_artwork()` |
