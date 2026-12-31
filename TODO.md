@@ -20,7 +20,7 @@
 - [ ] Compare service descriptions across reboots and choose a stable TV identifier.
 - [ ] Test automatic port selection and pairing on a TV that uses IP Control port 1515.
 - [ ] Verify pairing lifetime, revocation and renewal across channels and simultaneous clients.
-- [ ] Document separate token stores for multiple TVs and client names.
+- [x] Document separate token stores for multiple TVs and client names.
 - [ ] Compare IP wake, Wake-on-LAN and remote power after extended standby on another Tizen generation.
 - [ ] Test reboot and power aliases on supported models.
 - [ ] Test partial protocol availability on older and newer TVs and compare advertised flags with actual behavior.
@@ -38,14 +38,14 @@
 - [ ] Confirm accepted values for noise reduction, film mode, gamma, RGB, calibration and color space.
 - [ ] Check picture setting availability across SDR, HDR, game mode, PC inputs and Quick Media Switching.
 - [ ] Validate Wall, MicroLED, soundbar and hospitality controls on compatible hardware.
-- [ ] Expose common picture and sound controls through SamsungTV without duplicating adapter logic.
+- [ ] Expose common picture and sound controls through `SamsungTV` without duplicating adapter logic.
 
 ## Apps, inputs and remote control
 
-- [ ] Try ed.installedApp.get without blocking startup and bound the fallback scan time.
+- [ ] Try `ed.installedApp.get` without blocking startup and bound the fallback scan time.
 - [ ] Check for alternative complete app listings on TVs without Eden IPC.
 - [ ] Refresh catalog IDs and verify app names across regions.
-- [ ] Map AppControlHelper aliases and first-screen launch names to app IDs.
+- [ ] Map `AppControlHelper` aliases and first-screen launch names to app IDs.
 - [ ] Test browser URLs over Remote and IP Control, plus native launches, deep links and metadata tags.
 - [ ] Verify app install, update and removal support through MSF and REST.
 - [ ] Verify web app IDs, launcher tiles and web app start, stop and status behavior.
@@ -53,11 +53,11 @@
 - [ ] Evaluate screen sharing and mirroring for local pairing, input and state updates.
 - [ ] Check AllShare and ContentServiceManager for content, RemoteUI and Eden updates.
 - [ ] Check local multiroom audio and TV provider controls.
-- [ ] Distinguish stock TV services from custom additions such as ghservice in the research notes.
+- [ ] Distinguish stock TV services from custom additions such as `ghservice` in the research notes.
 - [ ] Compare DIAL and MSF launch latency and reliability from standby and with another app active.
 - [ ] Identify DIAL app names beyond Netflix and check SSDP for app lists and metadata.
-- [ ] Verify DIAL running-app and stop behavior when the TV advertises allowStop.
-- [ ] Test DIAL SendKeyCode with a known remote key.
+- [ ] Verify DIAL running-app and stop behavior when the TV advertises `allowStop`.
+- [ ] Test DIAL `SendKeyCode` with a known remote key.
 - [ ] Catalog supported key codes and aliases and verify press, hold, repeat and release timing.
 - [ ] Verify text and password input in a focused TV field, including IME events.
 - [ ] Test pointer, touch, voice and gamepad commands on supported models.
@@ -70,8 +70,8 @@
 - [ ] Compare REST text entry with the WebSocket IME flow.
 - [ ] Check whether discovery start, stop and device updates belong in normal client operation.
 - [ ] Decide whether MSF diagnostic logs should remain research-only.
-- [ ] Trace ed.apps.launch, ed.installedApp.get and ed.edenTV.update through the firmware.
-- [ ] Compare Eden IPC and rcr-device availability across models.
+- [ ] Trace `ed.apps.launch`, `ed.installedApp.get` and `ed.edenTV.update` through the firmware.
+- [ ] Compare Eden IPC and `rcr-device` availability across models.
 - [ ] Verify whether CoBA first-screen updates trigger EdenMobile notifications.
 
 ## MobileBFF
@@ -83,8 +83,8 @@
 - [ ] Validate bulk system-info requests and distinguish unknown source and CEC keys from false or zero values.
 - [ ] Verify rotation, AI Tech, gamepad, Multi View and app-installation responses on hardware.
 - [ ] Verify single and bulk Ambient previews and launch parameters.
-- [ ] Measure how set.lux.value affects ambient lighting.
-- [ ] Confirm the request.files payload format and test a small transfer.
+- [ ] Measure how `set.lux.value` affects ambient lighting.
+- [ ] Confirm the `request.files` payload format and test a small transfer.
 
 ## The Frame
 
@@ -96,10 +96,10 @@
 
 ## Media playback
 
-- [ ] Reconcile GENA duration with GetMediaInfo and clear stale metadata after playback stops.
+- [ ] Reconcile GENA duration with `GetMediaInfo` and clear stale metadata after playback stops.
 - [ ] Verify seeking and queue navigation with compatible media and handle single-item errors.
 - [ ] Parse renderer MIME types, DLNA profiles, album art, resource duration and caption metadata.
-- [ ] Decide how to expose playback position in TVState and events after measuring polling cost.
+- [ ] Decide how to expose playback position in `TVState` and events after measuring polling cost.
 - [ ] Test Samsung renderer actions for prefetch, player hints, captions, aspect ratio, slideshows, zoom and 360° video.
 
 ## CLI and maintenance
@@ -109,7 +109,8 @@
 - [ ] Evaluate subcommand-level JSON output and a local-only CLI version check.
 - [ ] Add opt-in hardware tests and sanitized protocol fixtures for model-specific behavior.
 - [ ] Check token redaction, TLS settings and UPnP callback binding.
-- [ ] Add API examples for pairing, monitoring, source selection and Art Mode.
+- [x] Document pairing, monitoring and source selection in Python.
+- [ ] Add a runnable Art Mode example for The Frame.
 - [ ] Evaluate local support for screen sharing, AllShare, network audio and TV provider services.
 - [ ] Assess legacy port 55000 and encrypted Orsay support separately from Tizen.
 - [ ] Consider a synchronous wrapper once the async API stabilizes.
