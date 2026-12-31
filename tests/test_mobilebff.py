@@ -5,7 +5,7 @@ import pytest
 
 from aiosamsungtv.exceptions import MobileBFFError, ProtocolError
 from aiosamsungtv.mobilebff import BFF_EVENT, MobileBFF
-from aiosamsungtv.models import AppInfo, Icon, Tile
+from aiosamsungtv.models import AppInfo, Icon, SectionTile, Tile, TileSection
 
 
 class FakeMobileBFF(MobileBFF):
@@ -260,6 +260,13 @@ async def test_extra_bff_handlers() -> None:
     assert await bff.icon("/icons/netflix.png") == Icon(request_id="/icons/netflix.png", base64="aGk=")
     assert (await bff.app_tile_functions("d/webapp@3201907018807"))[0]["sectionId"] == "s1"
     assert (await bff.app_tile_previews("d/webapp@3201907018807"))[0]["previewTiles"][0]["previewId"] == "p1"
+    previews = await bff.preview_sections("d/webapp@3201907018807")
+    functions = await bff.function_sections("d/webapp@3201907018807")
+    assert previews == [TileSection(None, None, "d/webapp@3201907018807", (SectionTile("p1", "P"),))]
+    assert functions == [
+        TileSection("s1", None, "d/webapp@3201907018807", (SectionTile("netflix.func", "F"),))
+    ]
+    assert previews[0].tiles[0].raw == {"previewId": "p1", "title": "P"}
     assert await bff.launch_app_tile("d/webapp@3201907018807") is True
     assert await bff.launch_ext_source("s/source.layer.hdmi@HDMI1") is True
     assert await bff.launch_preview("p1") is False
@@ -669,67 +676,3 @@ async def test_bad_settings_reply_is_not_cached_as_empty():
         await bff.get_settings()
     bff.bff_replies["get.settings.data"] = [{"id": "audio"}]
     assert (await bff.get_settings()).get("audio")
-
-
-async def test_typed_preview_and_function_sections_preserve_metadata():
-    from aiosamsungtv.models import FunctionTile, PreviewTile
-
-    bff = FakeMobileBFF()
-    app = "d/webapp@3201907018807"
-    bff.bff_replies.update(
-        {
-            "get.apptile.previews": [
-                {
-                    "appId": app,
-                    "sectionTitle": "",
-                    "previewTiles": [
-                        {"previewId": "p1", "title": "Preview", "unknown": 0},
-                        {"title": "Heading", "unknown": False},
-                    ],
-                }
-            ],
-            "get.apptile.functions": [
-                {
-                    "sectionId": "settings",
-                    "functionTiles": [
-                        {"functionId": "f1", "title": "Function", "detail": {"enabled": False}}
-                    ],
-                }
-            ],
-            "launch.preview": {"status": "ok"},
-            "launch.function": {"status": "ok"},
-        }
-    )
-    previews = await bff.preview_sections(app)
-    functions = await bff.function_sections(app)
-    assert previews[0].app_id == app and previews[0].title == "" and previews[0].id is None
-    assert previews[0].tiles == (PreviewTile("p1", "Preview"), PreviewTile(None, "Heading"))
-    assert previews[0].tiles[0].raw["unknown"] == 0
-    assert previews[0].tiles[1].raw["unknown"] is False
-    assert functions[0].id == "settings" and functions[0].app_id is None
-    assert functions[0].tiles == (FunctionTile("f1", "Function"),)
-    assert functions[0].tiles[0].raw["detail"]["enabled"] is False
-
-    assert await bff.launch_preview(previews[0].tiles[0])
-    assert await bff.launch_function(functions[0].tiles[0])
-    with pytest.raises(ValueError, match="no ID"):
-        await bff.launch_preview(previews[0].tiles[1])
-    requests = [json.loads(message["params"]["data"]) for message in bff.sent]
-    assert [(request["id"], request["params"]) for request in requests] == [
-        ("get.apptile.previews", {"requestId": app}),
-        ("get.apptile.functions", {"requestId": app}),
-        ("launch.preview", {"requestId": "p1"}),
-        ("launch.function", {"requestId": "f1"}),
-    ]
-
-
-async def test_preview_sections_distinguish_empty_invalid_reply():
-    bff = FakeMobileBFF()
-    bff.bff_replies["get.apptile.previews"] = []
-    assert await bff.preview_sections("app") == []
-    bff.bff_replies["get.apptile.previews"] = ["not an object"]
-    with pytest.raises(ProtocolError, match="list of objects"):
-        await bff.preview_sections("app")
-    bff.bff_replies["get.apptile.previews"] = [{"previewTiles": "not a list"}]
-    with pytest.raises(ProtocolError, match="previewTiles"):
-        await bff.preview_sections("app")

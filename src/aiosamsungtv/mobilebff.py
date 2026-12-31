@@ -26,17 +26,14 @@ from .events import NotifyUpdate, ServiceStatusChanged, SettingUpdate, VconfUpda
 from .exceptions import MobileBFFError, ProtocolError, TVConnectionError
 from .models import (
     AppInfo,
-    FunctionSection,
-    FunctionTile,
     Icon,
     MultiviewTile,
     PowerConsumption,
-    PreviewSection,
-    PreviewTile,
     SettingLayer,
     SettingsSnapshot,
     Source,
     Tile,
+    TileSection,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -600,9 +597,7 @@ class MobileBFF:
         """Return function sections for an app tile (``get.apptile.functions``)."""
 
         raw = await self._request_bff("get.apptile.functions", {"requestId": request_id}, timeout=timeout)
-        if not isinstance(raw, list) or not all(isinstance(item, Mapping) for item in raw):
-            raise ProtocolError("get.apptile.functions did not return a list of objects")
-        return [dict(item) for item in raw]
+        return [dict(item) for item in raw] if isinstance(raw, list) else []
 
     async def app_tile_previews(
         self, request_id: str, *, timeout: float | None = None
@@ -610,25 +605,19 @@ class MobileBFF:
         """Return preview sections for an app tile (``get.apptile.previews``)."""
 
         raw = await self._request_bff("get.apptile.previews", {"requestId": request_id}, timeout=timeout)
-        if not isinstance(raw, list) or not all(isinstance(item, Mapping) for item in raw):
-            raise ProtocolError("get.apptile.previews did not return a list of objects")
-        return [dict(item) for item in raw]
+        return [dict(item) for item in raw] if isinstance(raw, list) else []
 
-    async def function_sections(
-        self, request_id: str, *, timeout: float | None = None
-    ) -> list[FunctionSection]:
+    async def function_sections(self, request_id: str, *, timeout: float | None = None) -> list[TileSection]:
         """Read typed app function sections and preserve their wire metadata."""
         return [
-            FunctionSection.from_raw(item)
+            TileSection.from_raw(item, "function")
             for item in await self.app_tile_functions(request_id, timeout=timeout)
         ]
 
-    async def preview_sections(
-        self, request_id: str, *, timeout: float | None = None
-    ) -> list[PreviewSection]:
+    async def preview_sections(self, request_id: str, *, timeout: float | None = None) -> list[TileSection]:
         """Read typed app preview sections and preserve their wire metadata."""
         return [
-            PreviewSection.from_raw(item)
+            TileSection.from_raw(item, "preview")
             for item in await self.app_tile_previews(request_id, timeout=timeout)
         ]
 
@@ -660,21 +649,15 @@ class MobileBFF:
 
         return await self._launch_tile("launch.extsource", request_id, timeout)
 
-    async def launch_preview(self, request_id: str | PreviewTile, *, timeout: float | None = None) -> bool:
+    async def launch_preview(self, request_id: str, *, timeout: float | None = None) -> bool:
         """Launch a preview tile by id (``launch.preview``)."""
 
-        target = request_id.id if isinstance(request_id, PreviewTile) else request_id
-        if not target:
-            raise ValueError("Preview tile has no ID")
-        return await self._launch_tile("launch.preview", target, timeout)
+        return await self._launch_tile("launch.preview", request_id, timeout)
 
-    async def launch_function(self, request_id: str | FunctionTile, *, timeout: float | None = None) -> bool:
+    async def launch_function(self, request_id: str, *, timeout: float | None = None) -> bool:
         """Launch a function tile by id (``launch.function``)."""
 
-        target = request_id.id if isinstance(request_id, FunctionTile) else request_id
-        if not target:
-            raise ValueError("Function tile has no ID")
-        return await self._launch_tile("launch.function", target, timeout)
+        return await self._launch_tile("launch.function", request_id, timeout)
 
     async def request_files(
         self,

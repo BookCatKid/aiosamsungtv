@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from .exceptions import ProtocolError
 
@@ -149,86 +149,36 @@ class Tile:
         )
 
 
-def _optional_text(value: object) -> str | None:
-    return value if isinstance(value, str) else None
-
-
-def _tile_rows(raw: object, label: str) -> list[Mapping[str, Any]]:
-    if not isinstance(raw, list) or not all(isinstance(item, Mapping) for item in raw):
-        raise ProtocolError(f"Expected {label} to be a list of objects")
-    return raw
-
-
 @dataclass(frozen=True, slots=True)
-class PreviewTile:
-    """A preview item addressable by MobileBFF launch.preview."""
+class SectionTile:
+    """Preview or function item within an app tile section."""
 
-    id: str | None = None
+    id: str
     title: str | None = None
     raw: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
-    @classmethod
-    def from_raw(cls, raw: Mapping[str, Any]) -> PreviewTile:
-        return cls(_optional_text(raw.get("previewId")) or None, _optional_text(raw.get("title")), dict(raw))
-
 
 @dataclass(frozen=True, slots=True)
-class FunctionTile:
-    """A function item addressable by MobileBFF launch.function."""
+class TileSection:
+    """One MobileBFF app preview or function section."""
 
-    id: str | None = None
-    title: str | None = None
+    id: str | None
+    title: str | None
+    app_id: str | None
+    tiles: tuple[SectionTile, ...]
     raw: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
     @classmethod
-    def from_raw(cls, raw: Mapping[str, Any]) -> FunctionTile:
-        return cls(_optional_text(raw.get("functionId")) or None, _optional_text(raw.get("title")), dict(raw))
-
-
-@dataclass(frozen=True, slots=True)
-class PreviewSection:
-    """One app preview section, including the full app tile ID if provided."""
-
-    id: str | None = None
-    title: str | None = None
-    app_id: str | None = None
-    tiles: tuple[PreviewTile, ...] = ()
-    raw: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
-
-    @classmethod
-    def from_raw(cls, raw: Mapping[str, Any]) -> PreviewSection:
+    def from_raw(cls, raw: Mapping[str, Any], kind: Literal["preview", "function"]) -> TileSection:
         return cls(
-            _optional_text(raw.get("sectionId")),
-            _optional_text(raw.get("sectionTitle")),
-            _optional_text(raw.get("appId")),
+            raw.get("sectionId"),
+            raw.get("sectionTitle"),
+            raw.get("appId"),
             tuple(
-                PreviewTile.from_raw(item) for item in _tile_rows(raw.get("previewTiles", []), "previewTiles")
+                SectionTile(tile[f"{kind}Id"], tile.get("title"), tile)
+                for tile in raw.get(f"{kind}Tiles", [])
             ),
-            dict(raw),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class FunctionSection:
-    """One app function section, including the full app tile ID if provided."""
-
-    id: str | None = None
-    title: str | None = None
-    app_id: str | None = None
-    tiles: tuple[FunctionTile, ...] = ()
-    raw: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
-
-    @classmethod
-    def from_raw(cls, raw: Mapping[str, Any]) -> FunctionSection:
-        return cls(
-            _optional_text(raw.get("sectionId")),
-            _optional_text(raw.get("sectionTitle")),
-            _optional_text(raw.get("appId")),
-            tuple(
-                FunctionTile.from_raw(item)
-                for item in _tile_rows(raw.get("functionTiles", []), "functionTiles")
-            ),
-            dict(raw),
+            raw,
         )
 
 
