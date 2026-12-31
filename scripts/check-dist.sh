@@ -30,7 +30,8 @@ assert Path(tv.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
 assert tv.__version__ == version("aiosamsungtv")
 dist = distribution("aiosamsungtv")
 assert dist.metadata["License-Expression"] == "LGPL-3.0-only"
-assert any(str(path).endswith("/licenses/LICENSE") for path in dist.files)
+for name in ("LICENSE", "COPYING"):
+    assert any(str(path).endswith(f"/licenses/{name}") for path in dist.files)
 urls = dict(url.split(", ", 1) for url in dist.metadata.get_all("Project-URL", []))
 assert {"Repository", "Issues", "Installation"} <= urls.keys()
 assert IP_COMMANDS["powerControl"]
