@@ -8,6 +8,7 @@ from typing import Any
 
 import click
 
+from ..discovery import discover_tvs
 from ..models import (
     TVState,
 )
@@ -138,3 +139,24 @@ def capabilities_command(opts: CliOptions) -> None:
             click.echo(f"{protocol}: {error}", err=True)
     if len(report.errors) == 3:
         raise click.exceptions.Exit(1)
+
+
+@click.command("discover")
+@click.option("--timeout", type=click.IntRange(min=1), default=4, show_default=True)
+@click.option("--source", help="Local IPv4 interface address.")
+@click.pass_obj
+def discover_command(opts: CliOptions, timeout: int, source: str | None) -> None:
+    """Discover Samsung TV candidates on the local network without pairing."""
+
+    devices = _run(opts, discover_tvs(timeout=timeout, source=source))
+    if opts.json_output:
+        _echo_json(devices)
+    elif not devices:
+        click.echo("No Samsung TV candidates found.")
+    else:
+        for device in devices:
+            click.echo(f"{device.host}  {device.name}  {device.model or 'unknown model'}")
+            for advertisement in device.advertisements:
+                click.echo(f"  {advertisement.device_type}")
+                for service in advertisement.services:
+                    click.echo(f"    {service}")

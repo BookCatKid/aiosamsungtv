@@ -131,6 +131,7 @@ def cli(
     )
 
 
+cli.add_command(status.discover_command)
 cli.add_command(status.info_command)
 cli.add_command(status.state_command)
 cli.add_command(status.watch_command)

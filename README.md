@@ -17,7 +17,10 @@ python -m pip install --pre aiosamsungtv
 
 ## Connect to your TV
 
-Turn on the TV and replace the address below with its local IP address.
+Turn on the TV and find its address with `aiosamsungtv discover`, or check
+your TV’s network settings. Discovery reads Samsung MediaRenderer and DIAL
+advertisements without pairing; it cannot confirm model compatibility.
+Replace the address below with the TV’s local IP address.
 The first command saves the address for future CLI sessions. The second
 checks what the TV advertises without asking you to pair.
 
@@ -60,6 +63,16 @@ Use `aiosamsungtv --help` to explore commands or add `--help` to a group
 such as `aiosamsungtv ip --help`.
 
 ## Python
+
+To discover local candidates without a known IP address:
+
+```python
+from aiosamsungtv import discover_tvs
+
+# Inside an async function:
+for device in await discover_tvs():
+    print(device.host, device.name, device.model, device.services)
+```
 
 Reuse the CLI pairing by passing the same token file and client name.
 Without a token store, the Python client keeps pairing information in memory.

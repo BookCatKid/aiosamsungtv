@@ -10,12 +10,12 @@
 - [ ] Compare running and visible app states during transitions and invalidate stale results.
 - [ ] Benchmark running-first app scans, batched requests and HTTP session reuse.
 - [ ] Verify that watchers recover after standby, a network interruption or a service restart.
-- [ ] Restore UPnP subscriptions after reconnect and handle callback port conflicts.
+- [ ] Restore UPnP subscriptions after reconnect and handle callback port conflicts. Failed-renewal recovery and serialized teardown implemented and covered in simulations; live verification pending.
 - [ ] Standardize errors and timeouts and test cancellation during pairing, connection setup and pending requests.
 
 ## Discovery, pairing and power
 
-- [ ] Add SSDP discovery to the Python API and CLI with model and service identification.
+- [x] Add SSDP discovery to the Python API and CLI with model and service identification. Loopback protocol coverage; verify real responses across models.
 - [ ] Compare MediaRenderer, DIAL, IP Control and screen mirroring descriptions across models.
 - [ ] Compare service descriptions across reboots and choose a stable TV identifier.
 - [ ] Test automatic port selection and pairing on a TV that uses IP Control port 1515.
