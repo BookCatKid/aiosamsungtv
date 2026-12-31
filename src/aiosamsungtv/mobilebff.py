@@ -488,9 +488,7 @@ class MobileBFF:
                 await self._send(message)
                 data = await asyncio.wait_for(future, timeout)
             except TimeoutError as exc:
-                raise MobileBFFError(
-                    f"{event_id} timed out after {timeout}s", ambiguous=True
-                ) from exc
+                raise MobileBFFError(f"{event_id} timed out after {timeout}s", ambiguous=True) from exc
             finally:
                 self._pending.pop(event_id, None)
                 if future.done() and not future.cancelled():
@@ -525,9 +523,7 @@ class MobileBFF:
             await self._send(message)
             reply = await asyncio.wait_for(future, timeout)
         except TimeoutError as exc:
-            raise MobileBFFError(
-                f"{method} timed out after {timeout}s", ambiguous=True
-            ) from exc
+            raise MobileBFFError(f"{method} timed out after {timeout}s", ambiguous=True) from exc
         finally:
             self._pending.pop(request_id, None)
             if future.done() and not future.cancelled():
