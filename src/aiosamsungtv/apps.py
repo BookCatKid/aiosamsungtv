@@ -204,14 +204,21 @@ class AppInventory:
                 return apps.copy()
 
     async def foreground(self, client: MobileBFF) -> AppInfo | None:
-        freshly_scanned = False
-        if self._apps is None:
-            await self.installed(client)
-            freshly_scanned = not self._loaded_saved
-        if freshly_scanned:
-            apps = [self.named(app) for app in self._apps or []]
-        else:
-            ids = [app.id for app in self._apps or []]
-            replies = await client.app_get_many(ids)
-            apps = [self.named(app) for app in replies.values() if app is not None]
-        return min((app for app in apps if app.visible), key=lambda app: app.id, default=None)
+        while True:
+            freshly_scanned = False
+            if self._apps is None or self._apps_missing:
+                await self.installed(client)
+                freshly_scanned = not self._loaded_saved
+            if freshly_scanned:
+                apps = self._apps or []
+            else:
+                generation = self._generation
+                ids = [app.id for app in self._apps or []]
+                replies = await client.app_get_many(ids)
+                if generation != self._generation:
+                    continue
+                if missing := set(ids).difference(replies):
+                    # Missing replies are not evidence that an app has exited.
+                    raise MobileBFFError(f"Foreground scan missed {len(missing)} of {len(ids)} IDs")
+                apps = [self.named(app) for app in replies.values() if app is not None]
+            return min((app for app in apps if app.visible), key=lambda app: app.id, default=None)

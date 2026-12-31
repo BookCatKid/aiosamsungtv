@@ -887,3 +887,25 @@ async def test_explicit_state_closes_renderer_after_standby():
     rest.power = PowerState.STANDBY
     assert (await tv.state()).power is PowerState.STANDBY
     assert not upnp.connected
+
+
+async def test_foreground_scan_distinguishes_missing_reply_from_app_exit():
+    from unittest.mock import AsyncMock
+
+    from aiosamsungtv.exceptions import MobileBFFError
+
+    tv = SamsungTV("example.invalid")
+    app = AppInfo("3201907018807", "Netflix", visible=True)
+    tv.mobilebff.tiles = AsyncMock(return_value=[])
+    tv.mobilebff.app_get_many = AsyncMock(
+        side_effect=lambda ids, **kwargs: {key: app if key == app.id else None for key in ids}
+    )
+    assert await tv.foreground_app() == app
+
+    tv.mobilebff.app_get_many.side_effect = None
+    tv.mobilebff.app_get_many.return_value = {}
+    with pytest.raises(MobileBFFError, match="Foreground scan missed 1 of 1"):
+        await tv.foreground_app()
+
+    tv.mobilebff.app_get_many.return_value = {app.id: None}
+    assert await tv.foreground_app() is None
