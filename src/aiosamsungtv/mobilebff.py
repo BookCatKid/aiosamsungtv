@@ -180,7 +180,7 @@ class MobileBFF:
         self._vconf_key: str | None = None
         self._connect_lock = asyncio.Lock()
         self._bff_gate = _PriorityLock()
-        self._inflight_reads: dict[tuple[str, str], asyncio.Task[Any]] = {}
+        self._inflight_reads: dict[tuple[str, str, float], asyncio.Task[Any]] = {}
         self._closing = False
         self._event_listeners: list[EventCallback] = []
         self._typed_event_listeners: list[TypedEventCallback] = []
@@ -408,16 +408,18 @@ class MobileBFF:
         except (ConnectionClosed, OSError) as exc:
             raise TVConnectionError("MobileBFF connection lost while sending", ambiguous=True) from exc
 
-    def _read_key(self, event_id: str, params: Mapping[str, Any]) -> tuple[str, str] | None:
+    def _read_key(
+        self, event_id: str, params: Mapping[str, Any], timeout: float
+    ) -> tuple[str, str, float] | None:
         if event_id not in _BFF_READ_HANDLERS:
             return None
         try:
             encoded = json.dumps(dict(params), sort_keys=True, separators=(",", ":"), default=str)
         except (TypeError, ValueError):
             return None
-        return event_id, encoded
+        return event_id, encoded, timeout
 
-    def _discard_read(self, key: tuple[str, str], task: asyncio.Task[Any]) -> None:
+    def _discard_read(self, key: tuple[str, str, float], task: asyncio.Task[Any]) -> None:
         if self._inflight_reads.get(key) is task:
             del self._inflight_reads[key]
         if not task.cancelled():
@@ -431,7 +433,8 @@ class MobileBFF:
         timeout: float | None = None,
     ) -> Any:
         request_params = dict(params or {})
-        key = self._read_key(event_id, request_params)
+        timeout = self.timeout if timeout is None else timeout
+        key = self._read_key(event_id, request_params, timeout)
         if key is not None:
             task = self._inflight_reads.get(key)
             if task is None or task.done():
@@ -451,7 +454,7 @@ class MobileBFF:
         event_id: str,
         params: dict[str, Any],
         *,
-        timeout: float | None = None,
+        timeout: float,
     ) -> Any:
         # MobileBFF dispatches by the JSON ``id`` field (Ninject named binding),
         # so the id must be the handler name and concurrent BFF calls must be
@@ -483,10 +486,10 @@ class MobileBFF:
                 self._vconf_key = params.get("key")
             try:
                 await self._send(message)
-                data = await asyncio.wait_for(future, self.timeout if timeout is None else timeout)
+                data = await asyncio.wait_for(future, timeout)
             except TimeoutError as exc:
                 raise MobileBFFError(
-                    f"{event_id} timed out after {timeout or self.timeout}s", ambiguous=True
+                    f"{event_id} timed out after {timeout}s", ambiguous=True
                 ) from exc
             finally:
                 self._pending.pop(event_id, None)
@@ -512,6 +515,7 @@ class MobileBFF:
         *,
         timeout: float | None = None,
     ) -> dict[str, Any]:
+        timeout = self.timeout if timeout is None else timeout
         await self.connect()
         request_id = self._new_id()
         future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
@@ -519,10 +523,10 @@ class MobileBFF:
         message = {"method": method, "id": request_id, "params": dict(params or {})}
         try:
             await self._send(message)
-            reply = await asyncio.wait_for(future, self.timeout if timeout is None else timeout)
+            reply = await asyncio.wait_for(future, timeout)
         except TimeoutError as exc:
             raise MobileBFFError(
-                f"{method} timed out after {timeout or self.timeout}s", ambiguous=True
+                f"{method} timed out after {timeout}s", ambiguous=True
             ) from exc
         finally:
             self._pending.pop(request_id, None)

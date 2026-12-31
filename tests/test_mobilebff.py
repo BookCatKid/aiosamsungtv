@@ -457,6 +457,25 @@ async def test_shared_read_is_deduplicated_and_survives_caller_cancellation() ->
     assert len(bff.sent) == 1
 
 
+async def test_shared_reads_with_different_timeouts_are_independent() -> None:
+    bff = FakeMobileBFF()
+    bff.respond_bff = False
+    first = asyncio.create_task(bff.tiles(timeout=0.01))
+    await _wait_for(lambda: len(bff.sent) == 1)
+    second = asyncio.create_task(bff.tiles(timeout=5))
+    with pytest.raises(MobileBFFError, match=r"timed out after 0\.01s"):
+        await first
+    await _wait_for(lambda: len(bff.sent) == 2)
+    sent = json.loads(bff.sent[1]["params"]["data"])
+    bff._dispatch(
+        {
+            "event": BFF_EVENT,
+            "data": {**sent, "statusCode": "100", "response": [{"appId": "d/webapp@1"}]},
+        }
+    )
+    assert (await second)[0].app_id == "1"
+
+
 async def test_control_write_preempts_queued_polling_read() -> None:
     bff = FakeMobileBFF()
     bff.respond_bff = False
