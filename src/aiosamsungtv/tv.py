@@ -851,16 +851,11 @@ class SamsungTV:
             )
         elif power is PowerState.ON and self.ip_control.token:
             try:
-                states = await self.ip_control.get_tv_states()
+                states = await self.ip_control.tv_state_info()
             except SamsungTVError as exc:
                 LOGGER.debug("state: IP Control fallback failed: %s", exc)
             else:
-                if isinstance(states, dict):
-                    if isinstance(states.get("volume"), (int, float)):
-                        updates["volume"] = int(states["volume"])
-                    mute = states.get("mute")
-                    if mute in ("muteOn", "muteOff"):
-                        updates["muted"] = mute == "muteOn"
+                updates.update(volume=states.volume, muted=states.muted)
         self._apply_state(**updates)
         return self._state
 

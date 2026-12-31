@@ -746,8 +746,10 @@ async def test_rest_and_ip_fallbacks_when_mobilebff_and_upnp_unavailable():
     from unittest.mock import AsyncMock
 
     from aiosamsungtv.exceptions import TVConnectionError, UpnpError
+    from aiosamsungtv.ipcontrol import IpControl
 
     tv, rest, mobilebff, upnp = make_tv()
+    tv.ip_control = IpControl("127.0.0.1")
     mobilebff.app_get = AsyncMock(side_effect=TVConnectionError("no bff"))
     rest.app_status = AsyncMock(
         return_value={"id": "3201907018807", "name": "Netflix", "running": True, "visible": True}
@@ -788,6 +790,16 @@ async def test_rest_and_ip_fallbacks_when_mobilebff_and_upnp_unavailable():
     assert state.power is PowerState.ON
     assert state.volume == 7
     assert state.muted is True
+
+    tv.ip_control.get_tv_states.return_value = {"volume": "0", "mute": "muteOff"}
+    state = await tv.state()
+    assert state.volume == 0
+    assert state.muted is False
+
+    tv.ip_control.get_tv_states.return_value = {}
+    state = await tv.state()
+    assert state.volume is None
+    assert state.muted is None
 
 
 async def test_tv_refusal_cache_context_tracks_state_and_model() -> None:
