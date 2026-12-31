@@ -80,11 +80,10 @@ class Upnp:
         self._dmr: DmrDevice | None = None
         self._snapshot: UpnpSnapshot | None = None
         self._connect_lock = asyncio.Lock()
-        self._subscription_failed = False
 
     @property
     def connected(self) -> bool:
-        return self._dmr is not None and self._snapshot is not None and not self._subscription_failed
+        return self._dmr is not None and self._snapshot is not None
 
     @property
     def snapshot(self) -> UpnpSnapshot:
@@ -147,7 +146,7 @@ class Upnp:
                         await notify_server.async_stop_server()
                 with contextlib.suppress(Exception):
                     await session.close()
-                if not isinstance(exc, (AsyncUpnpError, aiohttp.ClientError, TimeoutError, OSError)):
+                if not isinstance(exc, (AsyncUpnpError, aiohttp.ClientError, OSError)):
                     raise
                 raise UpnpError(
                     f"cannot connect to UPnP MediaRenderer at {self.description_url}: {exc}"
@@ -156,7 +155,6 @@ class Upnp:
             self._notify_server = notify_server
             self._dmr = dmr
             self._snapshot = snapshot
-            self._subscription_failed = False
             LOGGER.debug("UPnP connected: %s", self._snapshot)
 
     def _read(self, dmr: DmrDevice) -> UpnpSnapshot:
@@ -179,17 +177,14 @@ class Upnp:
 
     def _handle_event(self, service: object, state_variables: object) -> None:
         dmr = self._dmr
-        if dmr is None:
-            return
         previous = self._snapshot
-        # async-upnp-client documents an empty variable list as its notification
-        # that automatic renewal failed. Rebuild all subscriptions rather
-        # than silently retaining a partially subscribed renderer.
-        if not state_variables:
-            self._subscription_failed = True
-        snapshot = UpnpSnapshot() if self._subscription_failed else self._read(dmr)
+        if dmr is None or previous is None:
+            return
+        # async-upnp-client reports failed subscription renewal with an empty
+        # list. Clear the snapshot to mark the renderer disconnected.
+        snapshot = self._read(dmr) if state_variables else None
         self._snapshot = snapshot
-        if previous is not None and snapshot != previous and self.on_update is not None:
+        if snapshot != previous and self.on_update is not None:
             try:
                 self.on_update()
             except Exception:
@@ -626,7 +621,6 @@ class Upnp:
         self._notify_server = None
         self._session = None
         self._snapshot = None
-        self._subscription_failed = False
         try:
             if dmr is not None:
                 dmr.on_event = None

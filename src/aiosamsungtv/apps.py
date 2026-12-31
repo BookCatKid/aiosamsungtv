@@ -56,7 +56,6 @@ class AppInventory:
         self._apps_scan: AppScanMode | None = None
         self._loaded_saved = False
         self._missing: tuple[str, ...] = ()
-        self._apps_missing: tuple[str, ...] = ()
         self._generation = 0
         self._lock = asyncio.Lock()
 
@@ -70,7 +69,6 @@ class AppInventory:
         self._generation += 1
         self._apps = None
         self._apps_scan = None
-        self._apps_missing = ()
         self._loaded_saved = False
         self._missing = ()
         if clear_saved and self._store is not None:
@@ -157,9 +155,8 @@ class AppInventory:
                 if (
                     self._apps is not None
                     and self._apps_scan == mode
-                    and (allow_partial or not self._apps_missing)
+                    and (allow_partial or not self._missing)
                 ):
-                    self._missing = self._apps_missing
                     return self._apps.copy()
                 saved = self._load_saved(mode)
                 if saved is not None:
@@ -168,8 +165,10 @@ class AppInventory:
                         self._apps = apps
                         self._apps_scan = mode
                         self._loaded_saved = True
-                        self._apps_missing = self._missing = missing
+                        self._missing = missing
                         return apps.copy()
+            # Do not associate a previous cache with a newly failed scan.
+            self._apps = None
             while True:
                 generation = self._generation
                 for tile in await client.tiles():
@@ -198,7 +197,6 @@ class AppInventory:
                 apps.sort(key=lambda app: (app.name.casefold(), app.id))
                 self._apps = apps
                 self._apps_scan = mode
-                self._apps_missing = self._missing
                 self._loaded_saved = False
                 self._save(mode, apps, missing)
                 return apps.copy()
@@ -206,7 +204,7 @@ class AppInventory:
     async def foreground(self, client: MobileBFF) -> AppInfo | None:
         while True:
             freshly_scanned = False
-            if self._apps is None or self._apps_missing:
+            if self._apps is None or self._missing:
                 await self.installed(client)
                 freshly_scanned = not self._loaded_saved
             if freshly_scanned:
