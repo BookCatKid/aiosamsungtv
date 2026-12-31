@@ -277,7 +277,7 @@ class SamsungTV:
             self._monitor.changed.set()
 
     def _handle_upnp_update(self) -> None:
-        if self._state.power in (PowerState.STANDBY, PowerState.OFF):
+        if self._state.power in (PowerState.STANDBY, PowerState.OFF, PowerState.UNKNOWN):
             return
         snapshot = self.upnp.snapshot
         self._apply_state(
@@ -840,6 +840,8 @@ class SamsungTV:
                 await self._ensure_upnp()
             except UpnpError as exc:
                 LOGGER.debug("state: UPnP unavailable: %s", exc)
+        else:
+            await self.upnp.close()
         if power is PowerState.ON and self.upnp.connected:
             snapshot = self.upnp.snapshot
             updates.update(

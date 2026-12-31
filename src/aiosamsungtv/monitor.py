@@ -82,12 +82,15 @@ class StateMonitor:
     async def _power(self) -> None:
         tv = self.tv
         power = await tv.power_state()
-        if power == tv.snapshot.power:
-            return
-        tv._apply_state(power=power)
+        changed = power != tv.snapshot.power
+        if changed:
+            tv._apply_state(power=power)
         if power is PowerState.ON:
-            await tv._ensure_upnp()
-        else:
+            # A renderer can start later than the REST service, or lose a
+            # subscription while the TV remains powered on.
+            if not tv.upnp.connected:
+                await tv._ensure_upnp()
+        elif changed or tv.upnp.connected:
             tv._apps.invalidate()
             await tv.upnp.close()
 

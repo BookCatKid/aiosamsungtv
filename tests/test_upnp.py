@@ -207,3 +207,51 @@ async def test_upnp_transport_timeout_is_marked_ambiguous() -> None:
     with pytest.raises(UpnpError, match="slow action") as error:
         await upnp.invoke("AVTransport", "Play")
     assert error.value.ambiguous is True
+
+
+async def test_renewal_failure_invalidates_snapshot_and_reconnects(monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    import aiosamsungtv.upnp as upnp_module
+    from aiosamsungtv.upnp import UpnpSnapshot
+
+    old = Mock()
+    old.async_unsubscribe_services = AsyncMock()
+    old_server = Mock(async_stop_server=AsyncMock())
+    old_session = Mock(close=AsyncMock())
+    notify = Mock(async_start_server=AsyncMock(), async_stop_server=AsyncMock())
+    new_session = Mock(close=AsyncMock())
+    new = Mock(
+        async_subscribe_services=AsyncMock(), async_update=AsyncMock(), async_unsubscribe_services=AsyncMock()
+    )
+    monkeypatch.setattr(upnp_module.aiohttp, "ClientSession", lambda: new_session)
+    monkeypatch.setattr(upnp_module, "AiohttpSessionRequester", Mock())
+    monkeypatch.setattr(upnp_module, "AiohttpNotifyServer", lambda *args: notify)
+    monkeypatch.setattr(upnp_module, "UpnpFactory", Mock(return_value=Mock(async_create_device=AsyncMock())))
+    monkeypatch.setattr(upnp_module, "DmrDevice", lambda *args: new)
+
+    changed = Mock()
+    upnp = Upnp("127.0.0.1", callback_host="127.0.0.1", on_update=changed)
+    upnp._dmr = old
+    upnp._notify_server = old_server
+    upnp._session = old_session
+    upnp._snapshot = UpnpSnapshot(volume=15, muted=True)
+    assert upnp.connected
+
+    upnp._handle_event(None, [])
+    assert not upnp.connected
+    assert upnp.snapshot == UpnpSnapshot()
+    changed.assert_called_once()
+    # Late notifications from remaining subscriptions cannot resurrect old state.
+    upnp._handle_event(None, [object()])
+    assert upnp.snapshot == UpnpSnapshot()
+
+    monkeypatch.setattr(upnp, "_read", lambda dmr: UpnpSnapshot(volume=20))
+    await upnp.connect()
+    old.async_unsubscribe_services.assert_awaited_once()
+    old_server.async_stop_server.assert_awaited_once()
+    old_session.close.assert_awaited_once()
+    new.async_subscribe_services.assert_awaited_once_with(auto_resubscribe=True)
+    assert upnp.connected and upnp.volume == 20
+    await upnp.close()
+    new_session.close.assert_awaited_once()

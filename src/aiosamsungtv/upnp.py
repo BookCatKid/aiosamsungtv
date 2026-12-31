@@ -80,10 +80,11 @@ class Upnp:
         self._dmr: DmrDevice | None = None
         self._snapshot: UpnpSnapshot | None = None
         self._connect_lock = asyncio.Lock()
+        self._subscription_failed = False
 
     @property
     def connected(self) -> bool:
-        return self._dmr is not None and self._snapshot is not None
+        return self._dmr is not None and self._snapshot is not None and not self._subscription_failed
 
     @property
     def snapshot(self) -> UpnpSnapshot:
@@ -113,6 +114,7 @@ class Upnp:
         async with self._connect_lock:
             if self.connected:
                 return
+            await self._close_locked()
             session = aiohttp.ClientSession()
             notify_server: AiohttpNotifyServer | None = None
             dmr = None
@@ -134,6 +136,7 @@ class Upnp:
                 # event could leave transport state empty.
                 with contextlib.suppress(AsyncUpnpError, TimeoutError, aiohttp.ClientError):
                     await dmr.async_update()
+                snapshot = self._read(dmr)
             except BaseException as exc:
                 if dmr is not None:
                     dmr.on_event = None
@@ -144,7 +147,7 @@ class Upnp:
                         await notify_server.async_stop_server()
                 with contextlib.suppress(Exception):
                     await session.close()
-                if not isinstance(exc, (AsyncUpnpError, aiohttp.ClientError, OSError)):
+                if not isinstance(exc, (AsyncUpnpError, aiohttp.ClientError, TimeoutError, OSError)):
                     raise
                 raise UpnpError(
                     f"cannot connect to UPnP MediaRenderer at {self.description_url}: {exc}"
@@ -152,7 +155,8 @@ class Upnp:
             self._session = session
             self._notify_server = notify_server
             self._dmr = dmr
-            self._snapshot = self._read(dmr)
+            self._snapshot = snapshot
+            self._subscription_failed = False
             LOGGER.debug("UPnP connected: %s", self._snapshot)
 
     def _read(self, dmr: DmrDevice) -> UpnpSnapshot:
@@ -178,7 +182,12 @@ class Upnp:
         if dmr is None:
             return
         previous = self._snapshot
-        snapshot = self._read(dmr)
+        # async-upnp-client documents an empty variable list as its notification
+        # that automatic renewal failed. Rebuild all subscriptions rather
+        # than silently retaining a partially subscribed renderer.
+        if not state_variables:
+            self._subscription_failed = True
+        snapshot = UpnpSnapshot() if self._subscription_failed else self._read(dmr)
         self._snapshot = snapshot
         if previous is not None and snapshot != previous and self.on_update is not None:
             try:
@@ -608,18 +617,27 @@ class Upnp:
     async def close(self) -> None:
         """Unsubscribe from GENA, stop the callback server and close the session."""
 
+        async with self._connect_lock:
+            await self._close_locked()
+
+    async def _close_locked(self) -> None:
         dmr, notify_server, session = self._dmr, self._notify_server, self._session
         self._dmr = None
         self._notify_server = None
         self._session = None
         self._snapshot = None
-        if dmr is not None:
-            dmr.on_event = None
-            with contextlib.suppress(Exception):
-                await dmr.async_unsubscribe_services()
-        if notify_server is not None:
-            with contextlib.suppress(Exception):
-                await notify_server.async_stop_server()
-        if session is not None:
-            with contextlib.suppress(Exception):
-                await session.close()
+        self._subscription_failed = False
+        try:
+            if dmr is not None:
+                dmr.on_event = None
+                with contextlib.suppress(Exception):
+                    await dmr.async_unsubscribe_services()
+        finally:
+            try:
+                if notify_server is not None:
+                    with contextlib.suppress(Exception):
+                        await notify_server.async_stop_server()
+            finally:
+                if session is not None:
+                    with contextlib.suppress(Exception):
+                        await session.close()

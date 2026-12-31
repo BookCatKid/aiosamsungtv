@@ -100,6 +100,8 @@ class FakeUpnp:
 
 
 class FakeCloser:
+    token = None
+
     async def close(self) -> None:
         return None
 
@@ -841,3 +843,47 @@ async def test_inventory_invalidation_during_scan():
     assert new.id not in batches[0] and new.id in batches[1]
     assert old.id not in (store.get(APP_INVENTORY) or "")
     assert await tv.installed_apps() == [new]
+
+
+async def test_watch_recovers_upnp_without_power_transition(monkeypatch):
+    from aiosamsungtv.exceptions import UpnpError
+
+    tv, _, _, upnp = make_tv()
+    opened = asyncio.Event()
+    calls = 0
+    connect = upnp.connect
+
+    async def flaky_connect():
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise UpnpError("renderer not ready")
+        await connect()
+        opened.set()
+
+    monkeypatch.setattr(upnp, "connect", flaky_connect)
+    async with contextlib.aclosing(tv.watch(power_interval=0.01)) as events:
+        first = asyncio.create_task(anext(events))
+        await asyncio.wait_for(opened.wait(), 1)
+        assert tv.snapshot.power is PowerState.ON
+        assert calls == 2
+        event = await asyncio.wait_for(first, 1)
+        assert isinstance(event, VolumeChanged) and event.volume == 0
+        assert upnp.connected
+
+        # A renewal failure also leaves REST power ON.
+        upnp.connected = False
+        opened.clear()
+        upnp.snapshot = UpnpSnapshot(volume=17)
+        await asyncio.wait_for(opened.wait(), 1)
+        assert calls == 3
+        assert tv.snapshot.volume == 17
+
+
+async def test_explicit_state_closes_renderer_after_standby():
+    tv, rest, _, upnp = make_tv()
+    assert (await tv.state()).power is PowerState.ON
+    assert upnp.connected
+    rest.power = PowerState.STANDBY
+    assert (await tv.state()).power is PowerState.STANDBY
+    assert not upnp.connected
