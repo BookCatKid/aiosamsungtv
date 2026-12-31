@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections import defaultdict
 from dataclasses import dataclass
-from ipaddress import IPv4Address
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
@@ -63,36 +62,6 @@ class DiscoveredTV:
         return tuple(sorted({service for item in self.advertisements for service in item.services}))
 
 
-def _advertised_location(headers: CaseInsensitiveDict) -> tuple[str, str] | None:
-    """Use only relevant, same-responder, direct HTTP description locations."""
-    target = headers.get_lower("st")
-    location = headers.get_lower("location")
-    addr = headers.get_lower("_remote_addr")
-    if (
-        not isinstance(target, str)
-        or not target.casefold().startswith(_SEARCH_TYPES)
-        or not isinstance(location, str)
-        or not isinstance(addr, tuple)
-        or not addr
-    ):
-        return None
-    try:
-        host = IPv4Address(addr[0])
-        url = urlsplit(location)
-        if (
-            url.scheme not in {"http", "https"}
-            or url.username is not None
-            or url.password is not None
-            or url.fragment
-            or IPv4Address(url.hostname or "") != host
-            or url.port == 0
-        ):
-            return None
-    except ValueError:
-        return None
-    return str(host), location
-
-
 def _description(location: str, xml: bytes) -> DeviceAdvertisement | None:
     root = ElementTree.fromstring(xml)
     device = root.find("{*}device")
@@ -139,13 +108,24 @@ async def discover_tvs(
     candidates: set[tuple[str, str]] = set()
 
     def collect(headers: CaseInsensitiveDict) -> None:
-        if candidate := _advertised_location(headers):
-            candidates.add(candidate)
+        if not headers.get_lower("st", "").casefold().startswith(_SEARCH_TYPES):
+            return
+        location = headers.get_lower("location")
+        if not location:
+            return
+        try:
+            url = urlsplit(location)
+        except ValueError:
+            return
+        # Follow only the description on the SSDP responder itself.
+        host = headers["_host"]
+        if url.scheme in {"http", "https"} and url.hostname == host and url.username is None:
+            candidates.add((host, location))
 
     listener = SsdpSearchListener(
         callback=collect,
         timeout=timeout,
-        source=(str(IPv4Address(source)), 0) if source is not None else None,
+        source=(source, 0) if source is not None else None,
     )
     try:
         await listener.async_start()
