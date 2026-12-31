@@ -471,8 +471,21 @@ async def test_partial_app_scan_retries_and_reports_missing() -> None:
     restored = SamsungTV("example.invalid", token_store=store)
     restored.mobilebff.tiles = AsyncMock(return_value=[])
     restored.mobilebff.app_get_many = AsyncMock(side_effect=AssertionError("saved inventory not loaded"))
-    assert [app.id for app in await restored.installed_apps()] == [netflix]
+    assert [app.id for app in await restored.installed_apps(allow_partial=True)] == [netflix]
     assert restored.app_scan_missing == (missing,)
+
+    # A partial result, whether in memory or loaded from disk, must not satisfy
+    # a caller who has not requested partial results.
+    fresh = SamsungTV("example.invalid", token_store=store)
+    fresh.mobilebff.tiles = AsyncMock(return_value=[])
+    for candidate in (tv, restored, fresh):
+        candidate.mobilebff.app_get_many = always_missing
+        with pytest.raises(MobileBFFError, match="missed 1 of 153"):
+            await candidate.installed_apps()
+    tv.mobilebff.app_get_many = retry_succeeds
+    assert [app.id for app in await tv.installed_apps()] == [netflix]
+    assert tv.app_scan_missing == ()
+    assert [app.id for app in await restored.installed_apps()] == [netflix]
 
 
 async def test_power_off_uses_discrete_ip_and_confirms():
@@ -791,3 +804,40 @@ async def test_tv_refusal_cache_context_tracks_state_and_model() -> None:
     await tv.device_info()
     assert tv.refusal_cache.model == "26_PTM_FTV"
     assert tv.refusal_cache.firmware == "T-PTMHDEUC-0100"
+
+
+async def test_inventory_invalidation_during_scan():
+    from unittest.mock import AsyncMock
+
+    from aiosamsungtv.tokens import APP_INVENTORY, MemoryTokenStore
+
+    store = MemoryTokenStore()
+    tv = SamsungTV("example.invalid", token_store=store)
+    tv.mobilebff.tiles = AsyncMock(return_value=[])
+    started = asyncio.Event()
+    release = asyncio.Event()
+    old = AppInfo("3201907018807", "Netflix")
+    new = AppInfo("3202403034698", "New App")
+    batches = []
+
+    async def scan(ids, **kwargs):
+        batches.append(tuple(ids))
+        if len(batches) == 1:
+            started.set()
+            await release.wait()
+            app = old
+        else:
+            app = new
+        return {key: app if key == app.id else None for key in ids}
+
+    tv.mobilebff.app_get_many = scan
+    task = asyncio.create_task(tv.installed_apps())
+    await asyncio.wait_for(started.wait(), 1)
+    tv.app_removed(old.id)
+    tv.app_installed(new.id, new.name)
+    release.set()
+    assert await asyncio.wait_for(task, 1) == [new]
+    assert len(batches) == 2
+    assert new.id not in batches[0] and new.id in batches[1]
+    assert old.id not in (store.get(APP_INVENTORY) or "")
+    assert await tv.installed_apps() == [new]

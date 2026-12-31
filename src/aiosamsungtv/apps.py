@@ -56,6 +56,8 @@ class AppInventory:
         self._apps_scan: AppScanMode | None = None
         self._loaded_saved = False
         self._missing: tuple[str, ...] = ()
+        self._apps_missing: tuple[str, ...] = ()
+        self._generation = 0
         self._lock = asyncio.Lock()
 
     @property
@@ -65,8 +67,10 @@ class AppInventory:
         return self._missing
 
     def invalidate(self, *, clear_saved: bool = False) -> None:
+        self._generation += 1
         self._apps = None
         self._apps_scan = None
+        self._apps_missing = ()
         self._loaded_saved = False
         self._missing = ()
         if clear_saved and self._store is not None:
@@ -150,41 +154,54 @@ class AppInventory:
         mode = self.scan if scan is None else _scan_mode(scan)
         async with self._lock:
             if not refresh:
-                if self._apps is not None and self._apps_scan == mode:
+                if (
+                    self._apps is not None
+                    and self._apps_scan == mode
+                    and (allow_partial or not self._apps_missing)
+                ):
+                    self._missing = self._apps_missing
                     return self._apps.copy()
                 saved = self._load_saved(mode)
                 if saved is not None:
                     apps, missing = saved
-                    self._apps = apps
-                    self._apps_scan = mode
-                    self._loaded_saved = True
-                    self._missing = missing
-                    return apps.copy()
-            for tile in await client.tiles():
-                if tile.app_id:
-                    self._scan_ids.add(tile.app_id)
-                    if not self.names.get(tile.app_id):
-                        self.names[tile.app_id] = tile.title
-            if mode == "standard":
-                ids = tuple(sorted(self._scan_ids, key=int))
-            else:
-                ids = tuple(dict.fromkeys([*self.names, *sorted(self._scan_ids, key=int)]))
-            replies = await client.app_get_many(ids, timeout=5.0 + len(ids) * 0.012)
-            missing = [app_id for app_id in ids if app_id not in replies]
-            if missing:
-                with contextlib.suppress(MobileBFFError):
-                    replies.update(await client.app_get_many(missing, timeout=5.0 + len(missing) * 0.012))
+                    if allow_partial or not missing:
+                        self._apps = apps
+                        self._apps_scan = mode
+                        self._loaded_saved = True
+                        self._apps_missing = self._missing = missing
+                        return apps.copy()
+            while True:
+                generation = self._generation
+                for tile in await client.tiles():
+                    if tile.app_id:
+                        self._scan_ids.add(tile.app_id)
+                        if not self.names.get(tile.app_id):
+                            self.names[tile.app_id] = tile.title
+                if mode == "standard":
+                    ids = tuple(sorted(self._scan_ids, key=int))
+                else:
+                    ids = tuple(dict.fromkeys([*self.names, *sorted(self._scan_ids, key=int)]))
+                replies = await client.app_get_many(ids, timeout=5.0 + len(ids) * 0.012)
                 missing = [app_id for app_id in ids if app_id not in replies]
-            self._missing = tuple(missing)
-            if missing and not allow_partial:
-                raise MobileBFFError(f"App inventory scan missed {len(missing)} of {len(ids)} IDs")
-            apps = [self.named(app) for app in replies.values() if app is not None]
-            apps.sort(key=lambda app: (app.name.casefold(), app.id))
-            self._apps = apps
-            self._apps_scan = mode
-            self._loaded_saved = False
-            self._save(mode, apps, missing)
-            return apps.copy()
+                if missing:
+                    with contextlib.suppress(MobileBFFError):
+                        replies.update(await client.app_get_many(missing, timeout=5.0 + len(missing) * 0.012))
+                    missing = [app_id for app_id in ids if app_id not in replies]
+                if generation != self._generation:
+                    # An app install/removal or explicit cache invalidation arrived
+                    # mid-scan. Do not repopulate the cache with a superseded result.
+                    continue
+                self._missing = tuple(missing)
+                if missing and not allow_partial:
+                    raise MobileBFFError(f"App inventory scan missed {len(missing)} of {len(ids)} IDs")
+                apps = [self.named(app) for app in replies.values() if app is not None]
+                apps.sort(key=lambda app: (app.name.casefold(), app.id))
+                self._apps = apps
+                self._apps_scan = mode
+                self._apps_missing = self._missing
+                self._loaded_saved = False
+                self._save(mode, apps, missing)
+                return apps.copy()
 
     async def foreground(self, client: MobileBFF) -> AppInfo | None:
         freshly_scanned = False
