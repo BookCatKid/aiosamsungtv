@@ -1,0 +1,1321 @@
+{
+  "source": {
+    "binary": "libmde-protocol-ipcontrol.so",
+    "map_functions": {
+      "open": {
+        "symbol": "MDEFHandler::_generateOpenCommandMap",
+        "ghidra": "0xa0aec",
+        "elf": "0x90aec"
+      },
+      "none_ambient": {
+        "symbol": "MDEFHandler::_generateNoneAmbientCommandMap",
+        "ghidra": "0xa1024",
+        "elf": "0x91024"
+      },
+      "expert_picture": {
+        "symbol": "MDEFHandler::_generateExpertPictureCommandMap",
+        "ghidra": "0x9ff04",
+        "elf": "0x8ff04"
+      },
+      "wall": {
+        "symbol": "MDEFHandler::_generateWallCommandMap",
+        "ghidra": "0xa1684",
+        "elf": "0x91684"
+      }
+    },
+    "note": "Command strings resolved from library literal pools; parameter names from helper analysis and API checks."
+  },
+  "commands": [
+    {
+      "name": "powerControl",
+      "property_type": 0,
+      "group": "open",
+      "helper": "PowerControlHelper",
+      "keys": [
+        "power"
+      ],
+      "value_type": "string",
+      "choices": [
+        "powerOn",
+        "powerOff",
+        "on",
+        "off",
+        "reboot",
+        "force-reboot"
+      ],
+      "notes": "Getter returns powerOn/powerOff. Accepts powerOn, powerOff, on, off, reboot; newer firmware adds force-reboot."
+    },
+    {
+      "name": "directVolumeControl",
+      "property_type": 1,
+      "group": "none_ambient",
+      "helper": "SoundControlHelper",
+      "keys": [
+        "volume"
+      ],
+      "value_type": "int",
+      "range": [
+        0,
+        100
+      ],
+      "notes": "Wire value is string 0..100. Internal speaker only."
+    },
+    {
+      "name": "volumeUpDnControl",
+      "property_type": 2,
+      "group": "open",
+      "helper": "SoundControlHelper",
+      "keys": [
+        "control"
+      ],
+      "value_type": "string",
+      "choices": [
+        "volumeUp",
+        "volumeDn"
+      ],
+      "required": true,
+      "action": true,
+      "notes": "Emits KEY_VOLUP/KEY_VOLDOWN through SoundControlHelper."
+    },
+    {
+      "name": "muteControl",
+      "property_type": 3,
+      "group": "open",
+      "helper": "SoundControlHelper",
+      "keys": [
+        "mute"
+      ],
+      "value_type": "string",
+      "choices": [
+        "muteOn",
+        "muteOff"
+      ],
+      "notes": "Internal speaker only."
+    },
+    {
+      "name": "directChannelControl",
+      "property_type": 4,
+      "group": "none_ambient",
+      "helper": "ChannelControlHelper",
+      "keys": [
+        "atvDtv",
+        "airCable",
+        "channelNum"
+      ],
+      "value_type": "string",
+      "required": false,
+      "notes": "Newer tuners accept a no-parameter getter. Writes need all three coordinates."
+    },
+    {
+      "name": "channelUpDnControl",
+      "property_type": 5,
+      "group": "open",
+      "helper": "ChannelControlHelper",
+      "keys": [
+        "control"
+      ],
+      "value_type": "string",
+      "choices": [
+        "channelUp",
+        "channelDn"
+      ],
+      "required": true,
+      "action": true,
+      "notes": ""
+    },
+    {
+      "name": "inputSourceControl",
+      "property_type": 6,
+      "group": "none_ambient",
+      "helper": "SourceControlHelper",
+      "keys": [
+        "inputSource"
+      ],
+      "value_type": "string",
+      "choices": [
+        "HDMI1",
+        "HDMI2",
+        "HDMI3",
+        "HDMI4",
+        "TV"
+      ],
+      "notes": "Getter returns current input, for example HDMI1..HDMI4."
+    },
+    {
+      "name": "USBSourceControl",
+      "property_type": 7,
+      "group": "none_ambient",
+      "helper": "SourceControlHelper",
+      "keys": [
+        "deviceName",
+        "deviceId"
+      ],
+      "value_type": "string",
+      "notes": "No-param getter returns a list. Setter keys deviceName, deviceId."
+    },
+    {
+      "name": "pictureModeControl",
+      "property_type": 8,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "pictureMode"
+      ],
+      "value_type": "string",
+      "notes": "Getter returns current mode; setter accepts a mode name."
+    },
+    {
+      "name": "contrastControl",
+      "property_type": 9,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "contrast"
+      ],
+      "value_type": "int",
+      "range": [
+        0,
+        100
+      ],
+      "notes": "Integer picture control."
+    },
+    {
+      "name": "brightnessControl",
+      "property_type": 10,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "brightness"
+      ],
+      "value_type": "int",
+      "range": [
+        0,
+        100
+      ],
+      "notes": "Integer picture control."
+    },
+    {
+      "name": "sharpnessControl",
+      "property_type": 11,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "sharpness"
+      ],
+      "value_type": "int",
+      "range": [
+        0,
+        100
+      ],
+      "notes": "Integer picture control."
+    },
+    {
+      "name": "colorControl",
+      "property_type": 12,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "color"
+      ],
+      "value_type": "int",
+      "range": [
+        0,
+        100
+      ],
+      "notes": "Integer picture control."
+    },
+    {
+      "name": "tintControl",
+      "property_type": 13,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "tint"
+      ],
+      "value_type": "int",
+      "range": [
+        -50,
+        50
+      ],
+      "notes": "Integer picture control."
+    },
+    {
+      "name": "pictureSizeControl",
+      "property_type": 14,
+      "group": "none_ambient",
+      "helper": "PictureControlHelper",
+      "keys": [
+        "pictureSize"
+      ],
+      "value_type": "string",
+      "notes": "Getter returns current aspect; setter accepts a size value."
+    },
+    {
+      "name": "pictureCalibrationModeControl",
+      "property_type": 15,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "pictureCalibrationMode"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "backlightControl",
+      "property_type": 16,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "backlight"
+      ],
+      "value_type": "int",
+      "notes": "Integer expert picture control."
+    },
+    {
+      "name": "digitalCleanViewControl",
+      "property_type": 17,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "digitalCleanView"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "autoMotionPlusControl",
+      "property_type": 18,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "autoMotionPlus"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "AMP.blurReductionControl",
+      "property_type": 19,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "AMP.blurReduction"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "AMP.judderReductionControl",
+      "property_type": 20,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "AMP.judderReduction"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "AMP.LEDClearMotionControl",
+      "property_type": 21,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "AMP.LEDClearMotion"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "localDimmingControl",
+      "property_type": 22,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "localDimming"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "filmModeControl",
+      "property_type": 23,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "filmMode"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "contrastEnhancerControl",
+      "property_type": 24,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "contrastEnhancer"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "colorToneControl",
+      "property_type": 25,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorTone"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "WB2PointControl",
+      "property_type": 26,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "B-Gain",
+        "B-Offset",
+        "G-Gain",
+        "G-Offset",
+        "R-Gain",
+        "R-Offset"
+      ],
+      "value_type": "json",
+      "notes": "Special multi-key white-balance property; getter returns six keys."
+    },
+    {
+      "name": "WB20PointModeControl",
+      "property_type": 27,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "WB20PointMode"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "WB20P.IntervalControl",
+      "property_type": 28,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "WB20P.Interval"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "WB20P.RedControl",
+      "property_type": 29,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "WB20P.Red"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "WB20P.GreenControl",
+      "property_type": 30,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "WB20P.Green"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "WB20P.BlueControl",
+      "property_type": 31,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "WB20P.Blue"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "gammaModeControl",
+      "property_type": 32,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "gammaMode"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "gamma.BT1886Control",
+      "property_type": 33,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "gamma.BT1886"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "gamma.ST2084Control",
+      "property_type": 34,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "gamma.ST2084"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "gamma.HLGControl",
+      "property_type": 35,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "gamma.HLG"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "RGBOnlyModeControl",
+      "property_type": 36,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "RGBOnlyMode"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "colorSpaceControl",
+      "property_type": 37,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "colorSpace.ColorControl",
+      "property_type": 38,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace.Color"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "colorSpace.ColorAdjustmentPointControl",
+      "property_type": 39,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace.ColorAdjustmentPoint"
+      ],
+      "value_type": "string",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); string property."
+    },
+    {
+      "name": "colorSpace.RedControl",
+      "property_type": 40,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace.Red"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "colorSpace.GreenControl",
+      "property_type": 41,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace.Green"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "colorSpace.BlueControl",
+      "property_type": 42,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpace.Blue"
+      ],
+      "value_type": "int",
+      "notes": "Expert picture property key derived by stripping Control suffix (ExpertPictureControlHelper::_getPropertyName); integer property."
+    },
+    {
+      "name": "soundModeControl",
+      "property_type": 43,
+      "group": "none_ambient",
+      "helper": "SoundControlHelper",
+      "keys": [
+        "soundMode"
+      ],
+      "value_type": "string",
+      "notes": "Getter returns current mode; setter accepts a mode name."
+    },
+    {
+      "name": "speakerSelectControl",
+      "property_type": 44,
+      "group": "none_ambient",
+      "helper": "SoundControlHelper",
+      "keys": [
+        "speakerSelect"
+      ],
+      "value_type": "string",
+      "choices": [
+        "Internal",
+        "External",
+        "AudioOut/Optical"
+      ],
+      "notes": "Canonical values are Internal, External, AudioOut/Optical."
+    },
+    {
+      "name": "externalSpeakerControl",
+      "property_type": 45,
+      "group": "none_ambient",
+      "helper": "SoundControlHelper",
+      "keys": ["deviceName", "deviceId"],
+      "value_type": "json",
+      "notes": "Getter lists speakers. Newer TVs accept a deviceName and deviceId pair."
+    },
+    {
+      "name": "getTVStates",
+      "property_type": 46,
+      "group": "open",
+      "helper": "DeviceControlHelper",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Returns inputSource, mute, pictureMode, pictureSize, soundMode, speakerSelect, volume."
+    },
+    {
+      "name": "getVideoStates",
+      "property_type": 47,
+      "group": "open",
+      "helper": "PictureControlHelper",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Returns brightness, color, contrast, sharpness, tint."
+    },
+    {
+      "name": "remoteKeyControl",
+      "property_type": 48,
+      "group": "open",
+      "helper": "InputControlHelper",
+      "keys": [
+        "remoteKey"
+      ],
+      "value_type": "string",
+      "choices": [
+        "power",
+        "cursorUp",
+        "cursorDn",
+        "cursorLeft",
+        "cursorRight",
+        "menu",
+        "firstScreen",
+        "enter",
+        "fastforward",
+        "rewind",
+        "play",
+        "stop",
+        "pause",
+        "return",
+        "exit",
+        "number0",
+        "number1",
+        "number2",
+        "number3",
+        "number4",
+        "number5",
+        "number6",
+        "number7",
+        "number8",
+        "number9",
+        "caption",
+        "dash",
+        "red",
+        "green",
+        "yellow",
+        "blue",
+        "ambient",
+        "channelUp",
+        "channelDn",
+        "volumeUp",
+        "volumeDn",
+        "multiview"
+      ],
+      "required": true,
+      "notes": "Maps friendly names to KEY_* codes."
+    },
+    {
+      "name": "directAccessControl",
+      "property_type": 49,
+      "group": "open",
+      "helper": "AppControlHelper",
+      "keys": [
+        "applicationName"
+      ],
+      "value_type": "string",
+      "notes": "No params returns the current app alias or unknown; applicationName launches by alias."
+    },
+    {
+      "name": "artModeControl",
+      "property_type": 50,
+      "group": "open",
+      "helper": "AppControlHelper",
+      "keys": [
+        "artMode"
+      ],
+      "value_type": "string",
+      "notes": "Frame/Art Mode only; returns Server error when unsupported."
+    },
+    {
+      "name": "firstScreenAppControl",
+      "property_type": 51,
+      "group": "open",
+      "helper": "AppControlHelper",
+      "keys": [
+        "applicationName"
+      ],
+      "value_type": "string",
+      "notes": "No params lists launcher app names; applicationName launches."
+    },
+    {
+      "name": "ambientControl",
+      "property_type": 52,
+      "group": "wall",
+      "helper": "WallModeControlHelper",
+      "keys": [
+        "ambientId"
+      ],
+      "value_type": "string",
+      "notes": "Wall mode only; returns Method not found when unsupported."
+    },
+    {
+      "name": "getBoxStates",
+      "property_type": 53,
+      "group": "wall",
+      "helper": "WallModeControlHelper",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Wall mode only; returns Method not found when unsupported."
+    },
+    {
+      "name": "getCabinetGroupIds",
+      "property_type": 54,
+      "group": "wall",
+      "helper": "WallModeControlHelper",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Wall mode only; returns Method not found when unsupported."
+    },
+    {
+      "name": "getCabinetStates",
+      "property_type": 55,
+      "group": "wall",
+      "helper": "WallModeControlHelper",
+      "keys": [
+        "groupId"
+      ],
+      "value_type": "string",
+      "notes": "Wall mode only; returns Method not found when unsupported."
+    },
+    {
+      "name": "multiviewControl",
+      "property_type": 56,
+      "group": "open",
+      "helper": "MultiViewControlHelper",
+      "keys": [
+        "multiviewMode"
+      ],
+      "value_type": "string",
+      "notes": "Requires a supported multiview mode."
+    },
+    {
+      "name": "displayRotatorControl",
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [
+        "orientation"
+      ],
+      "value_type": "string",
+      "read_only": false,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getDeviceInformation",
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getAmbientMode",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getBasicInfo",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getPanelResolution",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getProductCode",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getProductType",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getSerialNumber",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getSwVersion",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getDeviceName",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getDeviceType",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getPrivateConfigFlags",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getSetupId",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getThingDeviceId",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "getStringFromSystemInfo",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "processUPnPControl",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": false,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "pictureSizeIPControl",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [
+        "pictureSize"
+      ],
+      "value_type": "string",
+      "read_only": false,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "IsSupportIPControl",
+      "unconfirmed": true,
+      "property_type": null,
+      "group": "open",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "Listed in the T-PTMDDEUC firmware notes."
+    },
+    {
+      "name": "applyPictureSettingsControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "applyPictureSettings"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "autoHDRRemasteringControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "autoHDRRemastering"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "autoPowerOffControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "autoPowerOff"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "autoPowerSavingControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "autoPowerSaving"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "brightnessOptimizationControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "brightnessOptimization"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "colorBoosterControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorBooster"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "colorSpaceGamutControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "colorSpaceGamut"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "energySavingSolutionControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "energySavingSolution"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "gameModeControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "gameMode"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "hdmiBlackLevelControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "hdmiBlackLevel"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "HDRToneMappingControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "HDRToneMapping"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "motionLightingControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "motionLighting"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "peakBrightnessControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "peakBrightness"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "pixelShiftMenuControl",
+      "property_type": null,
+      "group": "expert_picture",
+      "helper": "ExpertPictureControlHelper",
+      "keys": [
+        "pixelShiftMenu"
+      ],
+      "value_type": "string",
+      "notes": "Documented in newer firmware notes; values and availability are model/state dependent."
+    },
+    {
+      "name": "getCodec",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [],
+      "value_type": "string",
+      "read_only": true,
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "getIdentifier",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [],
+      "value_type": "string",
+      "read_only": true,
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "getIPControlState",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [],
+      "value_type": "string",
+      "read_only": true,
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "getMute",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "getVolume",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "read_only": true,
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "inputSelectControl",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [
+        "inputSource"
+      ],
+      "value_type": "string",
+      "notes": "AV/soundbar device manager map; TV returns -32601."
+    },
+    {
+      "name": "volumeControl",
+      "property_type": null,
+      "group": "av",
+      "helper": "",
+      "keys": [
+        "volume"
+      ],
+      "value_type": "int",
+      "notes": "AV/soundbar absolute volume; TV returns -32601."
+    },
+    {
+      "name": "duplicateHTVConfigControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "forwardMessage",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "getHTVInformation",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "getHTVNetworkInformation",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "getSoftAPSecurityKey",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "HTVFactoryLockControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "HTVRoomStatusControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "setHTVTime",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "showHTVNotification",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "softAPSignalLevelControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "softAPSSIDControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "softAPStatusControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "softAPWiFiChannelControl",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "tvPlusDisable",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    },
+    {
+      "name": "updateFirmware",
+      "property_type": null,
+      "group": "htv",
+      "helper": "",
+      "keys": [],
+      "value_type": "json",
+      "notes": "HTV manager forwards full params JSON as setCommand/getCommand; consumer TVs return -32601."
+    }
+  ]
+}
