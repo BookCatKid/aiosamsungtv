@@ -11,7 +11,7 @@ from aiosamsungtv._cli import common
 from aiosamsungtv.art_models import ArtContent, ArtDeviceInfo, ArtSetting
 from aiosamsungtv.cli import cli
 from aiosamsungtv.events import AppChanged
-from aiosamsungtv.exceptions import SamsungTVError
+from aiosamsungtv.exceptions import SamsungTVError, UpnpError
 from aiosamsungtv.models import (
     AppInfo,
     DeviceInfo,
@@ -524,6 +524,30 @@ def test_keys_text_volume_and_mute(fake_tv: type[FakeTV]) -> None:
     assert "muted" in mute.output
     invalid = invoke(["--host", "192.0.2.1", "volume", "101"])
     assert invalid.exit_code != 0
+
+
+def test_volume_readback_uses_fallback_and_unknown_mute_is_not_unmuted(fake_tv, monkeypatch):
+    monkeypatch.setattr(FakeUpnp, "connected", False)
+
+    async def unavailable(self):
+        raise UpnpError("no renderer")
+
+    monkeypatch.setattr(FakeUpnp, "connect", unavailable)
+
+    result = invoke(["--host", "192.0.2.1", "volume", "20"])
+    assert result.exit_code == 0
+    assert ("set_volume", 20) in fake_tv.instances[-1].calls
+    assert "Volume: 0 (unmuted)" in result.output
+
+    async def unknown(self):
+        return TVState(power=PowerState.ON)
+
+    monkeypatch.setattr(fake_tv, "state", unknown)
+    result = invoke(["--host", "192.0.2.1", "mute"])
+    assert "Volume: unknown (unknown)" in result.output
+    result = invoke(["--host", "192.0.2.1", "mute", "toggle"])
+    assert result.exit_code != 0 and "Mute state is unknown" in result.output
+    assert not any(name == "set_muted" for name, value in fake_tv.instances[-1].calls)
 
 
 def test_playback_and_upnp_call(fake_tv: type[FakeTV]) -> None:

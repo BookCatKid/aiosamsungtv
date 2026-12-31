@@ -115,9 +115,9 @@ def text_command(opts: CliOptions, text: str, end: bool) -> None:
 
 
 async def _read_volume(tv: SamsungTV) -> tuple[int | None, bool | None]:
-    if not tv.upnp.connected:
-        await tv.upnp.connect()
     try:
+        if not tv.upnp.connected:
+            await tv.upnp.connect()
         volume_result = await tv.upnp.invoke("RenderingControl", "GetVolume", Channel="Master")
         mute_result = await tv.upnp.invoke("RenderingControl", "GetMute", Channel="Master")
         volume = volume_result.get("CurrentVolume")
@@ -127,7 +127,8 @@ async def _read_volume(tv: SamsungTV) -> tuple[int | None, bool | None]:
             bool(muted) if muted is not None else tv.muted,
         )
     except SamsungTVError:
-        return tv.volume, tv.muted
+        state = await tv.state()
+        return state.volume, state.muted
 
 
 @click.command("volume")
@@ -161,11 +162,14 @@ def mute_command(opts: CliOptions, state: str) -> None:
             state_lower = state.lower()
             if state_lower == "toggle":
                 _, muted = await _read_volume(tv)
-                await tv.set_muted(not bool(muted))
+                if muted is None:
+                    raise SamsungTVError("Mute state is unknown; specify on or off")
+                await tv.set_muted(not muted)
             elif state_lower in ("on", "off"):
                 await tv.set_muted(state_lower == "on")
             return await _read_volume(tv)
 
     volume, muted = _run(opts, run())
-    text = f"Volume: {volume if volume is not None else 'unknown'} ({'muted' if muted else 'unmuted'})"
+    muted_text = "unknown" if muted is None else ("muted" if muted else "unmuted")
+    text = f"Volume: {volume if volume is not None else 'unknown'} ({muted_text})"
     _emit(opts, {"volume": volume, "muted": muted}, text)
